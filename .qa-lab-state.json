@@ -1,0 +1,18 @@
+{
+  "produtos": [],
+  "bugs": {
+    "BUG-01": false,
+    "BUG-02": false,
+    "BUG-03": false,
+    "BUG-04": false,
+    "BUG-05": false,
+    "BUG-06": false,
+    "BUG-07": false,
+    "BUG-08": false,
+    "BUG-09": false,
+    "BUG-10": false
+  },
+  "sessions": {
+    "qa_243acb6ee6f405b08255064fddb2828f73703f2e": "admin@admin.com"
+  }
+}

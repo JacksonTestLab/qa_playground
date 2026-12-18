@@ -1,0 +1,6 @@
+{
+  "name": "QA Lab — Controle de Produtos",
+  "description": "Aplicação de estudos de QA com Tela de Login, Controle de Produtos, bugs controlados por caixinhas de correção, API REST com Swagger/OpenAPI para Postman e integração Supabase/Vercel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
