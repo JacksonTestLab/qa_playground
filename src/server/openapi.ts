@@ -1,21 +1,23 @@
-export function getOpenApiSpec(serverUrl = '') {
-  const servers = serverUrl
-    ? [{ url: serverUrl, description: 'Servidor atual' }]
-    : [{ url: '/', description: 'Servidor relativo (Local / Vercel)' }];
-
+export function getOpenApiSpec() {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'QA Lab — Controle de Produtos API',
+      title: 'QA Playground API',
       version: '1.0.0',
       description:
-        'API REST para estudos de QA (Postman, Newman, Playwright e Cypress). Os endpoints refletem em tempo real o estado das caixinhas do QA Lab (desmarcada = bug ativo, marcada = bug corrigido).',
+        'API REST do QA Playground para estudos de QA (Postman, Newman, Playwright e Cypress). Os endpoints refletem em tempo real o estado das caixinhas do painel Controle de Bugs (desmarcada = bug ativo, marcada = bug corrigido).',
     },
-    servers,
+    servers: [
+      {
+        url: '/',
+        description: 'Ambiente atual (Local / Vercel)',
+      },
+    ],
     tags: [
+      { name: 'Health', description: 'Diagnóstico e status da API' },
       { name: 'Auth', description: 'Autenticação e sessão de usuário' },
-      { name: 'Produtos', description: 'CRUD de Controle de Produtos' },
-      { name: 'QA Lab', description: 'Controle das caixinhas de Bug Reportado -> Corrigido' },
+      { name: 'Produtos', description: 'CRUD de Produtos' },
+      { name: 'Controle de Bugs', description: 'Controle das caixinhas de Bug Reportado -> Corrigido' },
     ],
     components: {
       securitySchemes: {
@@ -55,6 +57,15 @@ export function getOpenApiSpec(serverUrl = '') {
       },
     },
     paths: {
+      '/api/health': {
+        get: {
+          tags: ['Health'],
+          summary: 'Verificar saúde da API e modo de armazenamento',
+          responses: {
+            '200': { description: 'API operacional' },
+          },
+        },
+      },
       '/api/auth/login': {
         post: {
           tags: ['Auth'],
@@ -151,6 +162,7 @@ export function getOpenApiSpec(serverUrl = '') {
           responses: {
             '200': { description: 'Produto atualizado' },
             '400': { description: 'Dados inválidos' },
+            '401': { description: 'Não autorizado (quando BUG-01 está corrigido)' },
             '404': { description: 'Produto não encontrado' },
             '501': { description: 'Funcionalidade não implementada (BUG-04 ativo)' },
           },
@@ -165,6 +177,7 @@ export function getOpenApiSpec(serverUrl = '') {
           ],
           responses: {
             '200': { description: 'Produto excluído' },
+            '401': { description: 'Não autorizado (quando BUG-01 está corrigido)' },
             '404': { description: 'Produto não encontrado' },
             '501': { description: 'Funcionalidade não implementada (BUG-04 ativo)' },
           },
@@ -172,7 +185,7 @@ export function getOpenApiSpec(serverUrl = '') {
       },
       '/api/qa/bugs': {
         get: {
-          tags: ['QA Lab'],
+          tags: ['Controle de Bugs'],
           summary: 'Listar todos os bugs e estado das caixinhas',
           responses: {
             '200': { description: 'Lista de bugs com flag corrigido (true/false)' },
@@ -181,7 +194,7 @@ export function getOpenApiSpec(serverUrl = '') {
       },
       '/api/qa/bugs/{id}': {
         patch: {
-          tags: ['QA Lab'],
+          tags: ['Controle de Bugs'],
           summary: 'Marcar ou desmarcar a caixinha de correção de um bug',
           parameters: [
             { name: 'id', in: 'path', required: true, schema: { type: 'string', example: 'BUG-03' } },
@@ -202,19 +215,10 @@ export function getOpenApiSpec(serverUrl = '') {
       },
       '/api/qa/bugs/reset': {
         post: {
-          tags: ['QA Lab'],
+          tags: ['Controle de Bugs'],
           summary: 'Resetar todas as caixinhas para o estado inicial (todos os bugs ativos)',
           responses: {
             '200': { description: 'Todos os bugs resetados para corrigido=false' },
-          },
-        },
-      },
-      '/api/qa/test-cases.csv': {
-        get: {
-          tags: ['QA Lab'],
-          summary: 'Baixar planilha de casos de teste V2 em formato CSV',
-          responses: {
-            '200': { description: 'Arquivo CSV compatível com Excel' },
           },
         },
       },

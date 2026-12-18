@@ -6,6 +6,7 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/api-docs", "destination": "/api/index" },
+    { "source": "/api-docs/(.*)", "destination": "/api/index" },
     { "source": "/openapi.json", "destination": "/api/index" },
     { "source": "/((?!assets|api|api-docs|openapi\\.json).*)", "destination": "/index.html" }
   ]

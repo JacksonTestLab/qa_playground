@@ -13,6 +13,7 @@
     "BUG-10": false
   },
   "sessions": {
-    "qa_243acb6ee6f405b08255064fddb2828f73703f2e": "admin@admin.com"
+    "qa_243acb6ee6f405b08255064fddb2828f73703f2e": "admin@admin.com",
+    "qa_319e1ec6106b38f193d8b57222e1d9e5570c3f59": "admin@admin.com"
   }
 }

@@ -5,10 +5,16 @@ import type { BugItem } from '../shared/qaData.ts';
 interface LoginScreenProps {
   bugs: BugItem[];
   onLoginSuccess: (token: string, email: string) => void;
-  onOpenQaLab: () => void;
+  onOpenControleBugs: () => void;
+  onOpenTestCases: () => void;
 }
 
-export function LoginScreen({ bugs, onLoginSuccess, onOpenQaLab }: LoginScreenProps) {
+export function LoginScreen({
+  bugs,
+  onLoginSuccess,
+  onOpenControleBugs,
+  onOpenTestCases,
+}: LoginScreenProps) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [alerta, setAlerta] = useState<string | null>(null);
@@ -16,7 +22,8 @@ export function LoginScreen({ bugs, onLoginSuccess, onOpenQaLab }: LoginScreenPr
 
   const bug01Fixed = Boolean(bugs.find((b) => b.id === 'BUG-01')?.corrigido);
   const bug02Fixed = Boolean(bugs.find((b) => b.id === 'BUG-02')?.corrigido);
-  const fixedCount = bugs.filter((b) => b.corrigido).length;
+  const loginBugs = bugs.filter((b) => b.screen === 'login');
+  const fixedCount = loginBugs.filter((b) => b.corrigido).length;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -58,7 +65,7 @@ export function LoginScreen({ bugs, onLoginSuccess, onOpenQaLab }: LoginScreenPr
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            Controle de Produtos
+            QA Playground
           </span>
           <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
             <a
@@ -69,21 +76,21 @@ export function LoginScreen({ bugs, onLoginSuccess, onOpenQaLab }: LoginScreenPr
             >
               Swagger API
             </a>
-            <a
-              href="/api/qa/test-cases.csv"
-              download="Controle_de_produtos_V2.csv"
+            <button
+              type="button"
+              onClick={onOpenTestCases}
               className="transition-colors hover:text-slate-900 whitespace-nowrap shrink-0"
             >
               Casos de Teste
-            </a>
+            </button>
           </nav>
           <button
             type="button"
-            onClick={onOpenQaLab}
+            onClick={onOpenControleBugs}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
           >
             <Bug className="h-3.5 w-3.5 text-blue-600" />
-            QA Lab ({fixedCount}/{bugs.length})
+            Controle de Bugs ({fixedCount}/{loginBugs.length})
           </button>
         </div>
       </header>
@@ -115,7 +122,7 @@ export function LoginScreen({ bugs, onLoginSuccess, onOpenQaLab }: LoginScreenPr
                 Login
               </h1>
               <p className="mt-1 text-sm text-slate-500">
-                Acesse o painel de Controle de Produtos.
+                Acesse o painel do QA Playground.
               </p>
             </div>
 
@@ -155,6 +162,16 @@ export function LoginScreen({ bugs, onLoginSuccess, onOpenQaLab }: LoginScreenPr
             >
               {submitting ? 'Entrando...' : 'Entrar'}
             </button>
+
+            <div className="sm:hidden pt-1 text-center">
+              <button
+                type="button"
+                onClick={onOpenTestCases}
+                className="text-xs font-medium text-blue-600 hover:underline"
+              >
+                Abrir Casos de Teste
+              </button>
+            </div>
 
             {!bug01Fixed && (
               <p className="pt-2 text-xs text-slate-500 border-t border-slate-100">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { LoginScreen } from './components/LoginScreen.tsx';
 import { ProdutosScreen } from './components/ProdutosScreen.tsx';
 import { QaLabDrawer } from './components/QaLabDrawer.tsx';
+import { TestCasesDrawer } from './components/TestCasesDrawer.tsx';
 import { INITIAL_BUGS, type BugItem } from './shared/qaData.ts';
 
 type Screen = 'login' | 'produtos';
@@ -19,7 +20,8 @@ export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [bugs, setBugs] = useState<BugItem[]>(INITIAL_BUGS);
   const [storageMode, setStorageMode] = useState<'supabase' | 'local-fallback'>('local-fallback');
-  const [qaLabOpen, setQaLabOpen] = useState(false);
+  const [controleBugsOpen, setControleBugsOpen] = useState(false);
+  const [testCasesOpen, setTestCasesOpen] = useState(false);
   const [qaLoading, setQaLoading] = useState(false);
 
   const loadBugs = useCallback(async () => {
@@ -78,6 +80,7 @@ export default function App() {
     localStorage.setItem(TOKEN_KEY, newToken);
     setToken(newToken);
     setScreen('produtos');
+    setTestCasesOpen(false);
     // Reproduces original window.open('produtos.html?teste=123', '_self') route pattern
     const bug01Fixed = Boolean(bugs.find((b) => b.id === 'BUG-01')?.corrigido);
     window.history.pushState({}, '', bug01Fixed ? '/produtos' : '/produtos.html?teste=123');
@@ -127,25 +130,33 @@ export default function App() {
         <LoginScreen
           bugs={bugs}
           onLoginSuccess={handleLoginSuccess}
-          onOpenQaLab={() => setQaLabOpen(true)}
+          onOpenControleBugs={() => setControleBugsOpen(true)}
+          onOpenTestCases={() => setTestCasesOpen(true)}
         />
       ) : (
         <ProdutosScreen
           token={token}
           bugs={bugs}
           onVoltarLogin={handleVoltarLogin}
-          onOpenQaLab={() => setQaLabOpen(true)}
+          onOpenControleBugs={() => setControleBugsOpen(true)}
         />
       )}
 
       <QaLabDrawer
-        open={qaLabOpen}
-        onClose={() => setQaLabOpen(false)}
+        open={controleBugsOpen}
+        onClose={() => setControleBugsOpen(false)}
+        currentScreen={screen === 'login' ? 'login' : 'products'}
         bugs={bugs}
         storageMode={storageMode}
         loading={qaLoading}
         onToggleBug={handleToggleBug}
         onResetAll={handleResetAll}
+      />
+
+      <TestCasesDrawer
+        open={testCasesOpen}
+        onClose={() => setTestCasesOpen(false)}
+        bugs={bugs}
       />
     </>
   );

@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from 'express';
-import swaggerUi from 'swagger-ui-express';
-import { generateTestCasesCsv } from '../shared/qaData.ts';
+import fs from 'fs';
+import { createRequire } from 'module';
+import path from 'path';
 import { getOpenApiSpec } from './openapi.ts';
 import {
   createProduto,
@@ -17,6 +18,61 @@ import {
   validateSession,
   verifyCredentials,
 } from './store.ts';
+
+const require = createRequire(import.meta.url);
+
+function resolveSwaggerDistDir(): string | null {
+  try {
+    const pkgPath = require.resolve('swagger-ui-dist/package.json');
+    const dir = path.dirname(pkgPath);
+    if (fs.existsSync(path.join(dir, 'swagger-ui-bundle.js'))) {
+      return dir;
+    }
+  } catch {
+    // Fallback to CDN when local assets are not bundled (e.g. Vercel serverless)
+  }
+  return null;
+}
+
+function buildSwaggerHtml(useLocalAssets: boolean): string {
+  const baseAsset = useLocalAssets
+    ? '/api-docs/assets'
+    : 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2';
+
+  return `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QA Playground — Swagger API Docs</title>
+    <link rel="stylesheet" href="${baseAsset}/swagger-ui.css" />
+    <style>
+      body { margin: 0; background: #fafafa; }
+      .swagger-ui .topbar { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="${baseAsset}/swagger-ui-bundle.js"></script>
+    <script src="${baseAsset}/swagger-ui-standalone-preset.js"></script>
+    <script>
+      window.onload = function () {
+        window.ui = SwaggerUIBundle({
+          url: '/openapi.json',
+          dom_id: '#swagger-ui',
+          presets: [
+            SwaggerUIBundle.presets.apis,
+            SwaggerUIStandalonePreset
+          ],
+          layout: 'BaseLayout',
+          deepLinking: true,
+          persistAuthorization: true
+        });
+      };
+    </script>
+  </body>
+</html>`;
+}
 
 function extractToken(req: Request): string | undefined {
   const header = req.headers.authorization;
@@ -97,25 +153,40 @@ export function createApiApp(): express.Express {
   const app = express();
   app.use(express.json());
 
-  // OpenAPI JSON spec (ready to import in Postman)
-  app.get('/openapi.json', (req: Request, res: Response) => {
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-    const host = req.headers['x-forwarded-host'] || req.get('host');
-    const baseUrl = host ? `${protocol}://${host}` : '';
-    res.json(getOpenApiSpec(baseUrl));
+  // CORS headers for Swagger Try-it-out & Postman/external tools
+  app.use((req: Request, res: Response, next) => {
+    if (
+      req.path.startsWith('/api') ||
+      req.path === '/openapi.json' ||
+      req.path.startsWith('/api-docs')
+    ) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
   });
 
-  // Swagger UI
-  app.use(
-    '/api-docs',
-    swaggerUi.serve,
-    swaggerUi.setup(undefined, {
-      swaggerOptions: {
-        url: '/openapi.json',
-      },
-      customSiteTitle: 'QA Lab API Docs — Swagger',
-    })
-  );
+  // OpenAPI JSON spec (ready to import in Postman & Swagger Try-it-out)
+  app.get('/openapi.json', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(getOpenApiSpec());
+  });
+
+  // Swagger UI local asset serving (with CDN fallback on Vercel serverless)
+  const swaggerDistDir = resolveSwaggerDistDir();
+  if (swaggerDistDir) {
+    app.use('/api-docs/assets', express.static(swaggerDistDir, { maxAge: '1h' }));
+  }
+
+  app.get(['/api-docs', '/api-docs/'], (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(buildSwaggerHtml(Boolean(swaggerDistDir)));
+  });
 
   // Health / storage info
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -165,7 +236,7 @@ export function createApiApp(): express.Express {
     res.json({ authenticated: true, email });
   });
 
-  // --- QA BUG LAB FLAGS ---
+  // --- CONTROLE DE BUGS ---
   app.get('/api/qa/bugs', async (_req: Request, res: Response) => {
     const bugs = await listBugs();
     res.json({
@@ -188,13 +259,6 @@ export function createApiApp(): express.Express {
   app.post('/api/qa/bugs/reset', async (_req: Request, res: Response) => {
     const bugs = await resetAllBugs();
     res.json({ bugs });
-  });
-
-  app.get('/api/qa/test-cases.csv', (_req: Request, res: Response) => {
-    const csv = generateTestCasesCsv();
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="Controle_de_produtos_V2.csv"');
-    res.send(csv);
   });
 
   // --- PRODUTOS CRUD ---

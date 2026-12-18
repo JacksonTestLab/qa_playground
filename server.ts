@@ -13,14 +13,12 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const port = Number(process.env.PORT) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
-  const disableHmr = process.env.DISABLE_HMR === 'true';
-
   if (!isProd) {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: disableHmr ? false : { server: httpServer },
-        ws: disableHmr ? false : undefined,
+        hmr: false,
+        ws: false,
       },
       appType: 'spa',
     });

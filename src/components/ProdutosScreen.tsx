@@ -6,14 +6,14 @@ interface ProdutosScreenProps {
   token: string | null;
   bugs: BugItem[];
   onVoltarLogin: () => void;
-  onOpenQaLab: () => void;
+  onOpenControleBugs: () => void;
 }
 
 export function ProdutosScreen({
   token,
   bugs,
   onVoltarLogin,
-  onOpenQaLab,
+  onOpenControleBugs,
 }: ProdutosScreenProps) {
   const [produtos, setProdutos] = useState<ProdutoRecord[]>([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -48,7 +48,8 @@ export function ProdutosScreen({
   const bug09Fixed = bugFixed('BUG-09');
   const bug10Fixed = bugFixed('BUG-10');
 
-  const fixedCount = bugs.filter((b) => b.corrigido).length;
+  const productBugs = bugs.filter((b) => b.screen === 'products');
+  const fixedCount = productBugs.filter((b) => b.corrigido).length;
 
   const fetchProdutos = useCallback(async () => {
     if (!bug10Fixed) {
@@ -276,7 +277,7 @@ export function ProdutosScreen({
             onClick={(e) => e.preventDefault()}
             className="navbar-brand font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
           >
-            Controle de produtos
+            QA Playground
           </a>
 
           <nav className="flex items-center gap-6 text-sm font-medium text-slate-300">
@@ -296,22 +297,15 @@ export function ProdutosScreen({
             >
               Swagger API
             </a>
-            <a
-              href="/api/qa/test-cases.csv"
-              download="Controle_de_produtos_V2.csv"
-              className="hidden sm:inline transition-colors hover:text-white whitespace-nowrap shrink-0"
-            >
-              Planilha QA
-            </a>
           </nav>
 
           <button
             type="button"
-            onClick={onOpenQaLab}
+            onClick={onOpenControleBugs}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-100 transition-colors hover:bg-slate-700 whitespace-nowrap shrink-0"
           >
             <Bug className="h-3.5 w-3.5 text-amber-400" />
-            QA Lab ({fixedCount}/{bugs.length})
+            Controle de Bugs ({fixedCount}/{productBugs.length})
           </button>
         </div>
       </header>
@@ -323,7 +317,7 @@ export function ProdutosScreen({
               Produtos Cadastrados
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              Gerencie os itens do estoque ou valide cenários usando o QA Lab.
+              Gerencie os itens do estoque ou valide cenários usando o Controle de Bugs.
             </p>
           </div>
           <button

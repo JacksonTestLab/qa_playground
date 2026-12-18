@@ -1,9 +1,10 @@
-import { Bug, Download, ExternalLink, RotateCcw, X } from 'lucide-react';
-import type { BugItem } from '../shared/qaData.ts';
+import { Bug, ExternalLink, RotateCcw, X } from 'lucide-react';
+import type { BugItem, BugScreen } from '../shared/qaData.ts';
 
 interface QaLabDrawerProps {
   open: boolean;
   onClose: () => void;
+  currentScreen: BugScreen;
   bugs: BugItem[];
   storageMode: 'supabase' | 'local-fallback';
   loading: boolean;
@@ -14,6 +15,7 @@ interface QaLabDrawerProps {
 export function QaLabDrawer({
   open,
   onClose,
+  currentScreen,
   bugs,
   storageMode,
   loading,
@@ -22,23 +24,25 @@ export function QaLabDrawer({
 }: QaLabDrawerProps) {
   if (!open) return null;
 
-  const fixedCount = bugs.filter((b) => b.corrigido).length;
+  const filteredBugs = bugs.filter((b) => b.screen === currentScreen);
+  const fixedCount = filteredBugs.filter((b) => b.corrigido).length;
+  const screenLabel = currentScreen === 'login' ? 'Tela de Login' : 'Tela de Produtos';
 
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 transition-opacity"
       role="dialog"
       aria-modal="true"
-      aria-label="Painel QA Lab - Controle de Bugs"
+      aria-label="Controle de Bugs"
     >
       <div className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              QA Lab · Controle de Bugs
+              Controle de Bugs ({fixedCount}/{filteredBugs.length})
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              <span className="font-mono-tabular">{fixedCount}/{bugs.length}</span> corrigidos
+              <span>{screenLabel}</span>
               {' · '}
               <span>Banco: {storageMode === 'supabase' ? 'Supabase' : 'Local'}</span>
             </p>
@@ -47,7 +51,7 @@ export function QaLabDrawer({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
-            aria-label="Fechar painel QA Lab"
+            aria-label="Fechar Controle de Bugs"
           >
             <X className="h-5 w-5" />
           </button>
@@ -77,19 +81,11 @@ export function QaLabDrawer({
               <ExternalLink className="h-3.5 w-3.5" />
               OpenAPI (Postman)
             </a>
-            <a
-              href="/api/qa/test-cases.csv"
-              download="Controle_de_produtos_V2.csv"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:text-slate-900 whitespace-nowrap"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Planilha QA V2 (.csv)
-            </a>
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-slate-200 px-6">
-          {bugs.map((bug) => (
+          {filteredBugs.map((bug) => (
             <label
               key={bug.id}
               htmlFor={`bug-toggle-${bug.id}`}
